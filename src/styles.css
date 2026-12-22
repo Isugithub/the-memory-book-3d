@@ -1,0 +1,84 @@
+*{box-sizing:border-box}
+:root{font-family:Inter,sans-serif;color:#eee4d1;background:#100b08;font-synthesis:none;text-rendering:optimizeLegibility}
+body{margin:0;min-width:320px;min-height:100vh;background:radial-gradient(ellipse at 50% 45%,#392719 0%,#1b120d 45%,#0b0807 100%);overflow-x:hidden}
+button{font:inherit}
+.app{min-height:100vh;padding:0 4vw 24px;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.topbar{height:70px;width:100%;max-width:1300px;border-bottom:1px solid #ffffff16;display:flex;align-items:center;justify-content:space-between}
+.brand{color:#d9bd8a;text-decoration:none;font-size:10px;letter-spacing:.22em;font-weight:600}.brand span{font-size:20px;margin-right:8px;color:#c69b5b}
+.top-note{font-size:8px;letter-spacing:.2em;color:#7f6c53}
+.share-book{display:flex;align-items:center;gap:8px}
+.share-book button{display:inline-flex;align-items:center;gap:6px;border:1px solid #b18b5266;background:#ffffff08;color:#d6bd91;padding:8px 10px;font-size:8px;letter-spacing:.1em;cursor:pointer;white-space:nowrap}
+.share-book button:hover:not(:disabled){background:#b18b52;color:#17100b}
+.share-book button:disabled{opacity:.65;cursor:not-allowed}
+.share-book span{max-width:145px;color:#a99a86;font-size:8px}
+.owner-ideas{position:relative}
+.owner-ideas-toggle{border:1px solid #b18b5266;background:#ffffff08;color:#d6bd91;padding:8px 10px;font-size:8px;letter-spacing:.1em;cursor:pointer;white-space:nowrap}
+.owner-ideas-toggle:hover:not(:disabled){background:#b18b52;color:#17100b}
+.owner-ideas-toggle:disabled{opacity:.55;cursor:not-allowed}
+.owner-ideas-panel{position:absolute;z-index:10;top:calc(100% + 10px);right:0;width:min(340px,90vw);max-height:min(65vh,540px);overflow-y:auto;padding:20px;background:#1d140e;border:1px solid #b18b5266;box-shadow:0 12px 30px #0009;color:#d9c8a9;text-align:left}
+.owner-ideas-panel h2{margin:0 0 8px;font-family:'Cormorant Garamond',serif;font-size:24px;font-weight:500}
+.owner-ideas-panel p{font-size:12px;line-height:1.5;color:#b9a98e}
+.owner-login{display:grid;gap:12px}
+.owner-login>p{margin:0}
+.owner-login label{display:grid;gap:5px;color:#c7a675;font-size:10px;letter-spacing:.08em}
+.owner-login input{width:100%;padding:9px;border:1px solid #b18b5266;background:#100b08;color:#eee4d1;font:inherit}
+.owner-login button,.owner-ideas-heading button{border:1px solid #b18b52;background:#b18b5118;color:#ead7b1;padding:9px 12px;font-size:9px;letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.owner-ideas-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.owner-ideas-content ul{list-style:none;padding:0;margin:16px 0 0}
+.owner-ideas-content li{padding:12px 0;border-top:1px solid #ffffff20}
+.owner-ideas-content li p{margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}
+.owner-ideas-content time{font-size:9px;color:#8f7e65}
+.owner-ideas-status{color:#e1b66b!important}
+.intro{text-align:center;margin:30px 0 0;z-index:1}
+.eyebrow{display:inline-flex;gap:8px;align-items:center;color:#bd965c;font-size:9px;letter-spacing:.22em}
+.intro h2{font-family:'Cormorant Garamond',serif;font-size:clamp(34px,4.5vw,54px);font-weight:500;line-height:.96;margin:14px 0 10px}
+.intro h2 em{font-family:'IM Fell English',serif;color:#c6a16b;font-weight:400}
+.intro p{font-size:11px;color:#a99a86}
+.reader{width:min(100%,1000px);display:flex;justify-content:center;align-items:center;padding:22px 0 5px;perspective:1800px}
+.book-stage{width:min(900px,100%);height:600px;display:flex;align-items:center;justify-content:center;position:relative;perspective:1800px;transform-style:preserve-3d;isolation:isolate}
+.book-shadow{position:absolute;z-index:-1;width:72%;height:48%;bottom:2%;background:#000;filter:blur(38px);opacity:.7;transform:rotateX(62deg) translateY(40px)}
+.book-object{position:relative;width:min(840px,100%);transform-style:preserve-3d;filter:drop-shadow(0 26px 24px #0009)}
+.book-spine{position:absolute;z-index:0;left:-13px;top:5px;bottom:5px;width:26px;border-radius:7px 0 0 7px;background:linear-gradient(90deg,#160d08,#76502b 35%,#2a190f 70%,#130b07);box-shadow:inset 4px 0 8px #0009,inset -3px 0 5px #d3a76b33}
+.memory-flipbook{position:relative;z-index:1}
+.sheet{height:100%;width:100%;overflow:hidden}
+.hard-cover{height:100%;width:100%;position:relative;display:flex;align-items:center;justify-content:center;text-align:center;color:#dfc394;background:radial-gradient(ellipse at 50% 40%,#56391f,#2a1a10 70%,#170e09);border:1px solid #a47a43;box-shadow:inset 8px 0 13px #0008,inset -4px 0 8px #e1b66b18}
+.hard-cover:before{content:"";position:absolute;inset:12px;border:1px solid #b18b52;opacity:.75}
+.hard-cover:after{content:"";position:absolute;inset:19px;border:1px solid #b18b52;opacity:.28}
+.cover-inner-border{position:relative;z-index:1;width:100%;height:100%;padding:55px 22px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.cover-topline,.cover-bottomline{font-size:7px;letter-spacing:.23em;color:#c7a675}
+.cover-symbol{font-size:48px;color:#d9b778;margin:26px 0 8px;text-shadow:0 0 22px #d5a95b55}
+.front-cover h1{font-family:'IM Fell English',serif;font-size:clamp(42px,5.8vw,66px);font-weight:400;line-height:.84;margin:0;color:#f0dfbd;text-shadow:0 4px 12px #0009}
+.front-cover h1 em{color:#c9a56e}
+.front-cover p{font-family:'Cormorant Garamond',serif;font-size:16px;line-height:1.4;color:#d0bd9d;margin:23px 0}
+.open-button{border:1px solid #b38b51;background:#b38b5118;color:#ead7b1;padding:12px 18px;font-size:8px;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:.2s}
+.open-button:hover{background:#b38b51;color:#1c130d}.open-button span{margin-left:8px}
+.cover-bottomline{position:absolute;bottom:35px}
+.back-inner{gap:18px}.back-star{font-size:50px}.back-inner p{font-family:'IM Fell English',serif;line-height:1.7;letter-spacing:.12em;font-size:14px}
+.paper-page{height:100%;width:100%;position:relative;overflow:hidden;background:#eadfc8;color:#49331f;border:1px solid #b8a783}
+.paper-page:before{content:"";position:absolute;z-index:2;inset:13px;border:1px solid #8d765455;pointer-events:none}
+.paper-image{position:absolute;inset:0;background-size:cover;background-position:center;opacity:.11;filter:sepia(.85) saturate(.7);mix-blend-mode:multiply}
+.paper-grain{position:absolute;inset:0;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.25'/%3E%3C/svg%3E")}
+.paper-content{position:relative;z-index:1;padding:50px 35px;text-align:center}
+.kicker{font-size:8px;letter-spacing:.2em;text-transform:uppercase;color:#8a6b42}
+.chapter{font-family:'IM Fell English',serif;font-size:17px;color:#a17b48}
+.paper-content h2{font-family:'IM Fell English',serif;font-size:clamp(34px,4vw,49px);font-weight:400;line-height:.92;margin:19px 0;color:#49331f}
+.ornament{font-size:11px;letter-spacing:.12em;color:#a18150;margin:20px 0}
+.paper-content>p{font-family:'Cormorant Garamond',serif;font-size:19px;line-height:1.42;color:#574631;margin:0 auto;max-width:300px}
+.prompt{font-family:'IM Fell English',serif;font-style:italic;font-size:17px;color:#85643d;border-top:1px solid #a78c634b;padding-top:18px;margin:24px auto 0;max-width:285px}
+blockquote{font-family:'IM Fell English',serif;font-style:italic;font-size:16px;color:#765b3b;margin:24px auto 0;max-width:280px}
+.writing-page-content{padding:36px 30px}
+.writing-page-content h2{font-size:clamp(30px,3.5vw,39px);line-height:1;margin:16px 0}
+.writing-page-content .ornament{margin:16px 0}
+.writing-page-content>p{font-size:16px}
+.writing-area{display:block;width:100%;height:clamp(125px,30vh,205px);margin:18px auto 0;padding:0 6px;border:0;border-top:1px solid #a78c6380;outline:none;resize:none;overflow-y:auto;background:repeating-linear-gradient(to bottom,transparent 0,transparent 30px,#a78c6360 31px,#a78c6360 32px);color:#574631;font-family:'Cormorant Garamond',serif;font-size:17px;line-height:32px}
+.writing-area::placeholder{color:#9b896f}
+.share-entry-status{min-height:11px;margin:0;color:#85643d;font-size:9px}
+.share-entry-status:empty{display:none}
+.folio{position:absolute;z-index:2;bottom:25px;left:0;right:0;text-align:center;font-family:'IM Fell English',serif;font-size:12px;color:#9b805b}
+.controls{display:flex;align-items:center;gap:25px;margin:3px 0 0;z-index:2}
+.controls button{height:37px;width:37px;border-radius:50%;border:1px solid #b18b5266;background:#ffffff08;color:#d6bd91;display:grid;place-items:center;cursor:pointer}
+.controls button:hover{background:#b18b52;color:#17100b}
+.controls span{font-size:8px;letter-spacing:.2em;color:#b49a72;min-width:75px;text-align:center}
+.hint{font-size:9px;color:#766651;margin:10px 0 15px}
+footer{margin-top:auto;color:#756653;font-size:7px;letter-spacing:.2em}footer b{color:#bd965c;margin:0 12px}
+@media(max-width:650px){.app{padding:0 12px 18px}.topbar{height:58px}.top-note,.share-book span{display:none}.share-book button,.owner-ideas-toggle{padding:7px 6px;font-size:7px;letter-spacing:.04em}.topbar{gap:6px}.intro{margin-top:24px}.intro p{font-size:10px}.reader{padding:12px 0 0}.book-stage{height:min(125vw,520px)}.paper-content{padding:38px 23px}.paper-content h2{font-size:35px}.paper-content>p{font-size:16px}.prompt{font-size:15px;margin-top:18px}.writing-page-content{padding:26px 20px}.writing-page-content h2{font-size:29px;line-height:.96;margin:10px 0}.writing-page-content .ornament{margin:10px 0}.writing-page-content>p{font-size:14px;line-height:1.3}.writing-area{height:clamp(105px,24vh,145px);margin-top:12px;line-height:28px}.cover-inner-border{padding:35px 15px}.front-cover h1{font-size:43px}.front-cover p{font-size:14px}.cover-bottomline{font-size:6px;bottom:25px}.book-spine{left:-8px;width:16px}.controls{margin-top:0}}

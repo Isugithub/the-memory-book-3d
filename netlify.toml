@@ -6,4 +6,3 @@ publish = "dist"
 [build.environment]
 VITE_SUPABASE_URL = "https://eyzamiyivtfyhoobexfh.supabase.co"
 VITE_SUPABASE_ANON_KEY = "sb_publishable_AOK3NxTDCWBz3IbuYh4m3w_-2UY7Q8k"
-SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "https://eyzamiyivtfyhoobexfh.supabase.co,sb_publishable_AOK3NxTDCWBz3IbuYh4m3w_-2UY7Q8k"

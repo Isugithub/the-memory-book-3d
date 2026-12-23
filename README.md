@@ -77,6 +77,7 @@ The book needs a public deployment and a Supabase project before friends can use
    grant execute on function public.save_guest_idea(integer, text) to authenticated;
    ```
 
-3. Copy `.env.example` to `.env.local` and fill in the Supabase project URL and anon key from **Project Settings → API**. For Netlify, set those same variables in the site's environment variables instead. The anon key is public; never put a Supabase `service_role` key in the frontend.
+3. Set `VITE_SUPABASE_URL` to the Supabase project URL and `VITE_SUPABASE_ANON_KEY` to the publishable or legacy anon key from **Project Settings → API**. Set these in `.env.local` for local development and in Netlify's build environment for deploys. Use only a browser-safe key in the frontend, never a secret or service-role key.
+   If Netlify's smart secret detection flags these public Supabase values, add `SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES` in **Project configuration → Environment variables** with the exact false-positive value(s), separated by commas. Do not disable secret scanning.
 4. Deploy the site to Netlify. Connect the project repository and use the build settings in `netlify.toml`, or run `npm run build` and deploy `dist` after setting the environment variables.
 5. Send friends the deployed URL. They can write on as many pages as they like; text saves automatically. Open **My friends’ ideas** and sign in with the owner account to view submissions. Each visitor's pages update their own saved entry as they edit it.

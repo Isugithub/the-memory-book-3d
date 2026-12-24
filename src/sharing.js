@@ -57,3 +57,15 @@ export async function getOwnerIdeas() {
   if (error) throw new Error(`Could not load friends’ ideas: ${error.message}`)
   return data
 }
+
+export async function deleteFriendIdea(pageNumber) {
+  if (!supabase) throw new Error('Online sharing is not configured yet.')
+  if (!Number.isInteger(pageNumber) || pageNumber < 7) {
+    throw new Error('This page number is invalid.')
+  }
+
+  const { error } = await supabase.rpc('delete_friend_idea', {
+    p_page_number: pageNumber,
+  })
+  if (error) throw new Error(`Could not remove this idea: ${error.message}`)
+}

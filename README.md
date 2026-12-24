@@ -146,6 +146,44 @@ The book needs a public deployment and a Supabase project before friends can use
    revoke all on function public.save_guest_idea(integer, text) from public, anon, authenticated;
    grant execute on function public.save_guest_idea(integer, text) to authenticated;
 
+   drop function if exists public.delete_friend_idea(integer);
+   create function public.delete_friend_idea(p_page_number integer)
+   returns void
+   language plpgsql
+   security definer
+   set search_path = ''
+   as $$
+   declare
+     owner_id uuid;
+   begin
+     owner_id := auth.uid();
+     if owner_id is null
+        or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, true) then
+       raise exception 'Only the owner can remove ideas';
+     end if;
+
+     delete from public.friend_ideas
+     where page_number = p_page_number;
+
+     update public.friend_ideas
+     set page_number = page_number + 1000000
+     where page_number >= 7;
+
+     with renumbered as (
+       select id,
+              row_number() over (order by page_number, id) + 6 as new_page
+       from public.friend_ideas
+     )
+     update public.friend_ideas as ideas
+     set page_number = renumbered.new_page
+     from renumbered
+     where ideas.id = renumbered.id;
+   end;
+   $$;
+
+   revoke all on function public.delete_friend_idea(integer) from public, anon, authenticated;
+   grant execute on function public.delete_friend_idea(integer) to authenticated;
+
    notify pgrst, 'reload schema';
    ```
 

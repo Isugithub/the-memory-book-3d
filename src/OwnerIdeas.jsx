@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getOwnerIdeas, sharingEnabled, supabase } from './sharing'
+import { deleteFriendIdea, getOwnerIdeas, sharingEnabled, supabase } from './sharing'
 
 export default function OwnerIdeas() {
   const [isOpen, setIsOpen] = useState(false)
@@ -9,6 +9,7 @@ export default function OwnerIdeas() {
   const [ideas, setIdeas] = useState([])
   const [status, setStatus] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  const [deletingPage, setDeletingPage] = useState(null)
 
   useEffect(() => {
     if (!supabase) return undefined
@@ -74,6 +75,22 @@ export default function OwnerIdeas() {
     }
   }
 
+  const removeIdea = async (idea) => {
+    if (!window.confirm(`Remove the message on page ${idea.page_number}?`)) return
+    setStatus('')
+    setDeletingPage(idea.page_number)
+    try {
+      await deleteFriendIdea(idea.page_number)
+      const savedIdeas = await getOwnerIdeas()
+      setIdeas(savedIdeas)
+      setStatus(`Removed the message on page ${idea.page_number}.`)
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : 'Could not remove this idea.')
+    } finally {
+      setDeletingPage(null)
+    }
+  }
+
   return (
     <div className="owner-ideas">
       <button
@@ -132,6 +149,13 @@ export default function OwnerIdeas() {
                       <time dateTime={idea.updated_at}>
                         {new Date(idea.updated_at).toLocaleString()}
                       </time>
+                      <button
+                        disabled={deletingPage === idea.page_number}
+                        onClick={() => removeIdea(idea)}
+                        type="button"
+                      >
+                        {deletingPage === idea.page_number ? 'Removing...' : 'Remove message'}
+                      </button>
                     </li>
                   ))}
                 </ul>

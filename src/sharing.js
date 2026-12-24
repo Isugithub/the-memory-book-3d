@@ -9,6 +9,14 @@ export const supabase = supabaseUrl && supabaseAnonKey
 
 export const sharingEnabled = Boolean(supabase)
 
+export async function getBookIdeas() {
+  if (!supabase) return []
+
+  const { data, error } = await supabase.rpc('get_public_ideas')
+  if (error) throw new Error(`Could not load shared ideas: ${error.message}`)
+  return data
+}
+
 async function ensureWriterSession() {
   if (!supabase) throw new Error('Online sharing is not configured yet.')
 
@@ -21,17 +29,18 @@ async function ensureWriterSession() {
 }
 
 export async function saveIdea(pageNumber, message) {
-  if (!Number.isInteger(pageNumber) || pageNumber < 7) {
+  if (pageNumber !== null && (!Number.isInteger(pageNumber) || pageNumber < 7)) {
     throw new Error('This writing page number is invalid.')
   }
   if (message.length > 2000) throw new Error('Ideas must be 2,000 characters or fewer.')
   await ensureWriterSession()
 
-  const { error } = await supabase.rpc('save_guest_idea', {
+  const { data, error } = await supabase.rpc('save_guest_idea', {
     p_page_number: pageNumber,
     p_message: message.trim(),
   })
   if (error) throw new Error(`Could not save your idea: ${error.message}`)
+  return data
 }
 
 export async function getOwnerIdeas() {
@@ -44,7 +53,7 @@ export async function getOwnerIdeas() {
   const { data, error } = await supabase
     .from('friend_ideas')
     .select('id, message, page_number, updated_at')
-    .order('updated_at', { ascending: false })
+    .order('page_number', { ascending: true })
   if (error) throw new Error(`Could not load friends’ ideas: ${error.message}`)
   return data
 }

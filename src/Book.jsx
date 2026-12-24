@@ -1,7 +1,7 @@
 import React, { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import HTMLFlipBook from 'react-pageflip'
 import { pages } from './pages'
-import { saveIdea, sharingEnabled } from './sharing'
+import { getBookIdeas, saveIdea, sharingEnabled } from './sharing'
 
 const Sheet = forwardRef(function Sheet({ children, className = '' }, ref) {
   return <div className={`sheet ${className}`} ref={ref}>{children}</div>
@@ -60,12 +60,13 @@ const ContentPage = forwardRef(function ContentPage({ page, pageNumber }, ref) {
   )
 })
 
-function WritingPageContent({ pageNumber, value, onChange }) {
+function WritingPageContent({ pageNumber, value, idea, onChange }) {
   const [text, setText] = useState(value)
   const [hasEdited, setHasEdited] = useState(false)
-  const [status, setStatus] = useState('')
+  const [status, setStatus] = useState(idea && !idea.is_mine ? 'Shared by a friend' : '')
   const editRevision = useRef(0)
   const saveQueue = useRef(Promise.resolve())
+  const assignedPage = useRef(idea ? pageNumber : null)
 
   useEffect(() => {
     if (!hasEdited) return undefined
@@ -73,15 +74,22 @@ function WritingPageContent({ pageNumber, value, onChange }) {
       setStatus('Online saving is not set up yet.')
       return undefined
     }
+    if (!text.trim() && assignedPage.current === null) {
+      setStatus('')
+      return undefined
+    }
 
     setStatus('Saving...')
     const revision = editRevision.current
     const timer = setTimeout(() => {
-      const save = saveQueue.current.catch(() => {}).then(() => saveIdea(pageNumber, text))
+      const save = saveQueue.current.catch(() => {}).then(() => saveIdea(assignedPage.current, text))
       saveQueue.current = save
       save
-        .then(() => {
-          if (revision === editRevision.current) setStatus('Saved')
+        .then((savedPage) => {
+          if (revision === editRevision.current) {
+            assignedPage.current = savedPage
+            setStatus(savedPage === null ? '' : `Saved on page ${savedPage}`)
+          }
         })
         .catch((error) => {
           if (revision === editRevision.current) {
@@ -104,6 +112,7 @@ function WritingPageContent({ pageNumber, value, onChange }) {
           aria-label={`Your thoughts, page ${pageNumber}`}
           className="writing-area"
           value={text}
+          readOnly={Boolean(idea && !idea.is_mine)}
           onChange={(event) => {
             editRevision.current += 1
             setText(event.target.value)
@@ -124,15 +133,15 @@ function WritingPageContent({ pageNumber, value, onChange }) {
   )
 }
 
-const WritingPage = forwardRef(function WritingPage({ pageNumber, value, onChange }, ref) {
+const WritingPage = forwardRef(function WritingPage({ pageNumber, value, idea, onChange }, ref) {
   return (
     <Sheet ref={ref} className="inside-sheet">
-      <WritingPageContent pageNumber={pageNumber} value={value} onChange={onChange} />
+      <WritingPageContent pageNumber={pageNumber} value={value} idea={idea} onChange={onChange} />
     </Sheet>
   )
 })
 
-function createWritingPage(pageNumber, onChange) {
+function createWritingPage(pageNumber, idea, onChange) {
   const sheet = document.createElement('div')
   sheet.className = 'sheet inside-sheet'
 
@@ -153,9 +162,14 @@ function createWritingPage(pageNumber, onChange) {
 
   const textarea = article.querySelector('textarea')
   const status = article.querySelector('.share-entry-status')
+  textarea.value = idea?.message || ''
+  textarea.readOnly = Boolean(idea && !idea.is_mine)
+  if (idea && !idea.is_mine) status.textContent = 'Shared by a friend'
   let editRevision = 0
   let saveQueue = Promise.resolve()
   let saveTimer
+  let assignedPage = idea ? pageNumber : null
+  const folio = article.querySelector('.folio')
   textarea.setAttribute('aria-label', `Your thoughts, page ${pageNumber}`)
   textarea.addEventListener('input', (event) => {
     editRevision += 1
@@ -165,15 +179,28 @@ function createWritingPage(pageNumber, onChange) {
       status.textContent = 'Online saving is not set up yet.'
       return
     }
+    if (!textarea.value.trim() && assignedPage === null) {
+      status.textContent = ''
+      return
+    }
 
     clearTimeout(saveTimer)
     status.textContent = 'Saving...'
     saveTimer = setTimeout(() => {
-      const save = saveQueue.catch(() => {}).then(() => saveIdea(pageNumber, textarea.value))
+      const save = saveQueue.catch(() => {}).then(() => saveIdea(assignedPage, textarea.value))
       saveQueue = save
       save
-        .then(() => {
-          if (revision === editRevision) status.textContent = 'Saved'
+        .then((savedPage) => {
+          if (revision === editRevision) {
+            assignedPage = savedPage
+            if (savedPage !== null) {
+              folio.textContent = String(savedPage).padStart(2, '0')
+              textarea.setAttribute('aria-label', `Your thoughts, page ${savedPage}`)
+              status.textContent = `Saved on page ${savedPage}`
+            } else {
+              status.textContent = ''
+            }
+          }
         })
         .catch((error) => {
           if (revision === editRevision) {
@@ -184,7 +211,7 @@ function createWritingPage(pageNumber, onChange) {
   })
   textarea.addEventListener('mousedown', (event) => event.stopPropagation())
   textarea.addEventListener('touchstart', (event) => event.stopPropagation())
-  article.querySelector('.folio').textContent = String(pageNumber).padStart(2, '0')
+  folio.textContent = String(pageNumber).padStart(2, '0')
   sheet.appendChild(article)
   return sheet
 }
@@ -192,9 +219,28 @@ function createWritingPage(pageNumber, onChange) {
 const Book = forwardRef(function Book({ onPage }, ref) {
   const flipRef = useRef(null)
   const bookPages = useRef([])
-  const writingPageCount = useRef(1)
+  const writingPageCount = useRef(0)
   const writingValues = useRef({})
   const refreshingPages = useRef(false)
+  const [ideas, setIdeas] = useState(null)
+  const [loadError, setLoadError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getBookIdeas()
+      .then((savedIdeas) => {
+        if (active) setIdeas(savedIdeas)
+      })
+      .catch((error) => {
+        if (active) setLoadError(error instanceof Error ? error.message : 'Could not load shared ideas.')
+      })
+    return () => { active = false }
+  }, [])
+
+  const firstWritingPage = pages.length + 1
+  const lastIdeaPage = ideas?.reduce((lastPage, idea) => Math.max(lastPage, idea.page_number), pages.length) ?? pages.length
+  const initialWritingPageCount = Math.max(1, lastIdeaPage - pages.length + 1)
+  if (ideas && writingPageCount.current === 0) writingPageCount.current = initialWritingPageCount
 
   const handleBookInit = () => {
     const block = flipRef.current?.pageFlip()?.getUI()?.getDistElement()
@@ -212,7 +258,7 @@ const Book = forwardRef(function Book({ onPage }, ref) {
 
       for (let index = 0; index < 2; index += 1) {
         const pageNumber = pages.length + writingPageCount.current + index + 1
-        const sheet = createWritingPage(pageNumber, (number, value) => {
+        const sheet = createWritingPage(pageNumber, null, (number, value) => {
           writingValues.current[number] = value
         })
         bookPages.current.splice(backCoverIndex + index, 0, sheet)
@@ -233,6 +279,11 @@ const Book = forwardRef(function Book({ onPage }, ref) {
     prev: () => flipRef.current?.pageFlip()?.flipPrev(),
     flipTo: (page) => flipRef.current?.pageFlip()?.flip(page),
   }))
+
+  if (loadError) return <p role="alert" className="share-entry-status">{loadError}</p>
+  if (!ideas) return <p className="share-entry-status">Loading shared ideas...</p>
+
+  const ideasByPage = new Map(ideas.map((idea) => [idea.page_number, idea]))
 
   return (
     <div className="book-stage">
@@ -265,11 +316,19 @@ const Book = forwardRef(function Book({ onPage }, ref) {
         >
           <FrontCover onOpen={() => flipRef.current?.pageFlip()?.flipNext()} />
           {pages.map((page, index) => <ContentPage key={index} page={page} pageNumber={index + 1} />)}
-          <WritingPage
-            pageNumber={pages.length + 1}
-            value={writingValues.current[pages.length + 1] || ''}
-            onChange={(number, value) => { writingValues.current[number] = value }}
-          />
+          {Array.from({ length: writingPageCount.current }, (_, index) => {
+            const pageNumber = firstWritingPage + index
+            const idea = ideasByPage.get(pageNumber)
+            return (
+              <WritingPage
+                key={pageNumber}
+                pageNumber={pageNumber}
+                value={idea?.message || ''}
+                idea={idea}
+                onChange={(number, value) => { writingValues.current[number] = value }}
+              />
+            )
+          })}
           <BackCover />
         </HTMLFlipBook>
       </div>

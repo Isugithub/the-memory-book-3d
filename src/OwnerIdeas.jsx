@@ -92,7 +92,7 @@ export default function OwnerIdeas() {
           ) : !ownerSignedIn ? (
             <form className="owner-login" onSubmit={signIn}>
               <h2>Owner sign in</h2>
-              <p>Sign in to privately view the ideas your friends have saved.</p>
+              <p>Sign in to view the ideas your friends have saved.</p>
               <label>
                 Email
                 <input
@@ -127,6 +127,7 @@ export default function OwnerIdeas() {
                 <ul>
                   {ideas.map((idea) => (
                     <li key={idea.id}>
+                      <strong>Page {idea.page_number}</strong>
                       <p>{idea.message}</p>
                       <time dateTime={idea.updated_at}>
                         {new Date(idea.updated_at).toLocaleString()}

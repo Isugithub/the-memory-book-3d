@@ -19,9 +19,9 @@ The page-turn effect is provided by StPageFlip, not a CSS-only animation. Replac
 
 ## Share the book and collect ideas
 
-The book needs a public deployment and a Supabase project before friends can use online autosave. Writing is saved after a short pause. Friends can submit anonymously; only the owner account can view the saved ideas in the **My friends’ ideas** panel.
+The book needs a public deployment and a Supabase project before friends can use online autosave. Writing is saved after a short pause. Friends can submit anonymously, and saved ideas appear in order on the shared book pages. Writers can edit their own entries; everyone can read them. The owner account can also view all entries in the **My friends’ ideas** panel.
 
-1. Create a Supabase project. In **Authentication → Sign In / Providers**, enable **Anonymous Sign-Ins**. Disable public email sign-ups, then create the owner's email/password account from the Supabase dashboard. This keeps idea-reading access limited to the account you create.
+1. Create a Supabase project. In **Authentication → Sign In / Providers**, enable **Anonymous Sign-Ins**. Disable public email sign-ups, then create the owner's email/password account from the Supabase dashboard for the **My friends’ ideas** panel. Submitted writing is intentionally visible to everyone who opens the shared book.
 2. Run this SQL in the Supabase SQL Editor:
 
    ```sql
@@ -35,6 +35,12 @@ The book needs a public deployment and a Supabase project before friends can use
      unique (author_id, page_number)
    );
 
+   alter table public.friend_ideas
+     drop constraint if exists friend_ideas_message_check;
+   alter table public.friend_ideas
+     add constraint friend_ideas_message_check
+     check (char_length(btrim(message)) <= 2000);
+
    alter table public.friend_ideas enable row level security;
 
    grant select on public.friend_ideas to authenticated;
@@ -46,8 +52,54 @@ The book needs a public deployment and a Supabase project before friends can use
    to authenticated
    using ((auth.jwt() ->> 'is_anonymous')::boolean = false);
 
-   create or replace function public.save_guest_idea(p_page_number integer, p_message text)
-   returns void
+   -- Convert existing per-writer page numbers into one shared sequence.
+   alter table public.friend_ideas
+     drop constraint if exists friend_ideas_author_id_page_number_key;
+
+   do $$
+   begin
+     if exists (
+       select 1 from public.friend_ideas
+       group by page_number
+       having count(*) > 1
+     ) then
+       with numbered as (
+         select id, row_number() over (order by created_at, id) + 6 as new_page
+         from public.friend_ideas
+       )
+       update public.friend_ideas as ideas
+       set page_number = numbered.new_page
+       from numbered
+       where ideas.id = numbered.id;
+     end if;
+   end;
+   $$;
+
+   create unique index if not exists friend_ideas_author_page_number_key
+     on public.friend_ideas(author_id, page_number);
+   create unique index if not exists friend_ideas_page_number_key
+     on public.friend_ideas(page_number);
+
+   drop function if exists public.get_public_ideas();
+   create function public.get_public_ideas()
+   returns table(page_number integer, message text, updated_at timestamptz, is_mine boolean)
+   language sql
+   stable
+   security definer
+   set search_path = ''
+   as $$
+     select ideas.page_number, ideas.message, ideas.updated_at,
+            ideas.author_id = auth.uid()
+     from public.friend_ideas as ideas
+     order by ideas.page_number;
+   $$;
+
+   revoke all on function public.get_public_ideas() from public;
+   grant execute on function public.get_public_ideas() to anon, authenticated;
+
+   drop function if exists public.save_guest_idea(integer, text);
+   create function public.save_guest_idea(p_page_number integer, p_message text)
+   returns integer
    language plpgsql
    security definer
    set search_path = ''
@@ -55,29 +107,49 @@ The book needs a public deployment and a Supabase project before friends can use
    declare
      current_user_id uuid := auth.uid();
      clean_message text := btrim(p_message);
+     assigned_page integer;
    begin
-     if current_user_id is null or p_page_number < 7 or char_length(clean_message) > 2000 then
+     if current_user_id is null
+        or (p_page_number is not null and p_page_number < 7)
+        or p_message is null
+        or char_length(clean_message) > 2000 then
        raise exception 'Invalid idea submission';
      end if;
 
-     if clean_message = '' then
-       delete from public.friend_ideas
-       where author_id = current_user_id and page_number = p_page_number;
-       return;
+     if p_page_number is null then
+       if clean_message = '' then
+         return null;
+       end if;
+
+       perform pg_catalog.pg_advisory_xact_lock(1729304299);
+       select coalesce(max(page_number), 6) + 1
+       into assigned_page
+       from public.friend_ideas;
+
+       insert into public.friend_ideas (author_id, page_number, message)
+       values (current_user_id, assigned_page, clean_message);
+       return assigned_page;
      end if;
 
-     insert into public.friend_ideas (author_id, page_number, message)
-     values (current_user_id, p_page_number, clean_message)
-     on conflict (author_id, page_number)
-     do update set message = excluded.message, updated_at = now();
+     update public.friend_ideas
+     set message = clean_message, updated_at = now()
+     where author_id = current_user_id and page_number = p_page_number;
+
+     if not found then
+       raise exception 'You can only edit your own idea pages';
+     end if;
+
+     return p_page_number;
    end;
    $$;
 
    revoke all on function public.save_guest_idea(integer, text) from public, anon, authenticated;
    grant execute on function public.save_guest_idea(integer, text) to authenticated;
+
+   notify pgrst, 'reload schema';
    ```
 
 3. Set `VITE_SUPABASE_URL` to the Supabase project URL and `VITE_SUPABASE_ANON_KEY` to the publishable or legacy anon key from **Project Settings → API**. Set these in `.env.local` for local development and in Netlify's build environment for deploys. Use only a browser-safe key in the frontend, never a secret or service-role key.
    If Netlify's smart secret detection flags these public Supabase values, add `SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES` in **Project configuration → Environment variables** with the exact false-positive value(s), separated by commas. Do not disable secret scanning.
 4. Deploy the site to Netlify. Connect the project repository and use the build settings in `netlify.toml`, or run `npm run build` and deploy `dist` after setting the environment variables.
-5. Send friends the deployed URL. They can write on as many pages as they like; text saves automatically. Open **My friends’ ideas** and sign in with the owner account to view submissions. Each visitor's pages update their own saved entry as they edit it.
+5. Run the SQL above once to migrate existing submissions into sequential pages and enable the shared-page behavior. Then send friends the deployed URL. Saved ideas fill pages 7, 8, and onward; each friend can use multiple pages, and only their own pages are editable. The owner can sign in and view all submissions in **My friends’ ideas**.

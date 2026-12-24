@@ -243,9 +243,30 @@ const Book = forwardRef(function Book({ onPage }, ref) {
   if (ideas && writingPageCount.current === 0) writingPageCount.current = initialWritingPageCount
 
   const handleBookInit = () => {
-    const block = flipRef.current?.pageFlip()?.getUI()?.getDistElement()
+    const pageFlip = flipRef.current?.pageFlip()
+    const block = pageFlip?.getUI()?.getDistElement()
     if (!block) throw new Error('Unable to initialize the book pages')
     bookPages.current = Array.from(block.querySelectorAll('.stf__item'))
+
+    if (writingPageCount.current > 1) {
+      const backCoverIndex = bookPages.current.findIndex((element) => element.querySelector('.back-cover'))
+      if (backCoverIndex < 0) throw new Error('Unable to find the book back cover')
+
+      for (let index = 1; index < writingPageCount.current; index += 1) {
+        const pageNumber = firstWritingPage + index
+        const sheet = createWritingPage(pageNumber, ideasByPage.get(pageNumber), (number, value) => {
+          writingValues.current[number] = value
+        })
+        bookPages.current.splice(backCoverIndex + index - 1, 0, sheet)
+      }
+
+      refreshingPages.current = true
+      try {
+        pageFlip.updateFromHtml(bookPages.current)
+      } finally {
+        refreshingPages.current = false
+      }
+    }
   }
 
   const handlePageFlip = (event) => {
@@ -316,19 +337,12 @@ const Book = forwardRef(function Book({ onPage }, ref) {
         >
           <FrontCover onOpen={() => flipRef.current?.pageFlip()?.flipNext()} />
           {pages.map((page, index) => <ContentPage key={index} page={page} pageNumber={index + 1} />)}
-          {Array.from({ length: writingPageCount.current }, (_, index) => {
-            const pageNumber = firstWritingPage + index
-            const idea = ideasByPage.get(pageNumber)
-            return (
-              <WritingPage
-                key={pageNumber}
-                pageNumber={pageNumber}
-                value={idea?.message || ''}
-                idea={idea}
-                onChange={(number, value) => { writingValues.current[number] = value }}
-              />
-            )
-          })}
+          <WritingPage
+            pageNumber={firstWritingPage}
+            value={ideasByPage.get(firstWritingPage)?.message || ''}
+            idea={ideasByPage.get(firstWritingPage)}
+            onChange={(number, value) => { writingValues.current[number] = value }}
+          />
           <BackCover />
         </HTMLFlipBook>
       </div>
